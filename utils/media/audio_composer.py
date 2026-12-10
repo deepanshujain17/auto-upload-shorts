@@ -9,7 +9,7 @@ from moviepy.audio.AudioClip import AudioArrayClip, CompositeAudioClip
 
 from settings import audio_settings, PathSettings
 from utils.media.audio_utils import convert_text_to_speech
-from utils.media.ssml_text_generator import TextProcessor
+from utils.media.text_processor import TextProcessor
 
 # Shared thread pool for audio processing
 _audio_executor: Optional[ThreadPoolExecutor] = None
@@ -71,17 +71,15 @@ class AudioComposer:
             # For now, we'll continue with generation
 
         # Process the text in the main thread (this is lightweight)
-        ssml_text = TextProcessor.prepare_article_text(article)
-        print("🎙️ Generating audio from processed text")
+        speech_text = TextProcessor.prepare_article_text(article)
 
         # Run the CPU-intensive text-to-speech in executor
-        print(f"default voice: {audio_settings.DEFAULT_VOICE_ID}, engine: {audio_settings.DEFAULT_ENGINE}")
         audio = await _run_in_audio_executor(
             convert_text_to_speech,
-            ssml_text,
+            speech_text,
             audio_settings.DEFAULT_VOICE_ID,
-            audio_settings.DEFAULT_ENGINE,
-            audio_settings.DEFAULT_TEXT_TYPE
+            audio_settings.DEFAULT_LANG,
+            audio_settings.SPEECH_SPEED,
         )
 
         # Cache the result

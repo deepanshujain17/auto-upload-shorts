@@ -1,6 +1,6 @@
 # auto-upload-shorts 🎬
 
-Python automation that turns GNews articles into YouTube Shorts: fetch news, render an HTML news card (screenshot), synthesize speech with **AWS Polly**, compose video with **MoviePy/FFmpeg**, and upload via the **YouTube Data API**.
+Python automation that turns GNews articles into YouTube Shorts: fetch news, render an HTML news card (screenshot), synthesize speech with **Kokoro-82M** (free, runs locally on CPU), compose video with **MoviePy/FFmpeg**, and upload via the **YouTube Data API**.
 
 📖 For a full local + CI runbook (secrets, workflows, troubleshooting), see **[AGENTS.md](AGENTS.md)**.
 
@@ -8,7 +8,7 @@ Python automation that turns GNews articles into YouTube Shorts: fetch news, ren
 
 - 📰 News from **GNews** by category and/or trending + manual keywords
 - 🎨 News card overlay (HTML → Selenium screenshot)
-- 🎬 **TTS** (Polly) and short video composition
+- 🎬 **TTS** (Kokoro-82M, no API keys) and short video composition
 - 🚀 Automated Shorts upload (and playlist handling where configured)
 - 🌍 Multi-country / multi-language runs (`en`, `hi`, etc.) with the correct GNews key and token file when configured
 
@@ -18,7 +18,7 @@ Python automation that turns GNews articles into YouTube Shorts: fetch news, ren
 - 🎞️ **FFmpeg** (on PATH) for encode/mux
 - 🌐 **Chrome or Chromium** for Selenium card rendering
 - ☁️ **Google Cloud**: project with YouTube Data API v3 enabled, OAuth client → `client_secrets.json` in repo root
-- 🔑 **AWS credentials** with Polly access (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`)
+- 💾 About **350 MB** of disk for the Kokoro TTS model, downloaded automatically on first run to `~/.cache/kokoro` (set `KOKORO_MODEL_DIR` to change it)
 - 📡 **GNews** API key(s) in `.env` (see below)
 
 ## Installation 🛠️
@@ -55,17 +55,13 @@ GNEWS_API_KEY=your_key
 # Optional: used when you run with language hi (see settings)
 # GNEWS_HI_API_KEY=...
 
-# AWS Polly / boto3
-AWS_ACCESS_KEY_ID=...
-AWS_SECRET_ACCESS_KEY=...
-AWS_REGION=...
 ```
 
 | Variable | Where (local) | Role |
 |----------|-----------------|------|
 | `GNEWS_API_KEY` | `.env` | Default GNews key |
 | `GNEWS_HI_API_KEY` | `.env` | Optional; preferred for Hindi (`hi`) |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | `.env` (or your shell / IAM role) | Polly TTS |
+| `KOKORO_MODEL_DIR` | `.env` (optional) | Where the TTS model files are kept; default `~/.cache/kokoro` |
 | — | **Files** in repo root, not in `.env` | `client_secrets.json`, `token.pkl`, `token_hi.pkl` |
 
 ## How to run locally 🖥️
@@ -112,16 +108,13 @@ Use the **name** in the first column exactly (that is how `${{ secrets.… }}` r
 | `CLIENT_SECRETS_B64` | **Base64** of your local `client_secrets.json` (single line, no newlines in the secret value) | Decodes to **`client_secrets.json`** in repo root |
 | `TOKEN_PKL_B64` | **Base64** of your local `token.pkl` | Decodes to **`token.pkl`** in repo root |
 | `TOKEN_HI_PKL_B64` | **Base64** of your local `token_hi.pkl` | Decodes to **`token_hi.pkl`** in repo root (**Hindi** workflow only) |
-| `AWS_ACCESS_KEY_ID` | Plain key | Passed into **aws-actions/configure-aws-credentials** (not added to `.env` by these workflows) |
-| `AWS_SECRET_ACCESS_KEY` | Plain secret | Same |
-| `AWS_REGION` | Region string, e.g. `us-east-1` | Same |
 
 **Which workflows need which secrets**
 
 | Workflows | Required repository secrets |
 |-----------|-----------------------------|
-| `youtube_upload_categories.yml`, `youtube_upload_keywords.yml`, `youtube_upload_categories_us.yml`, `youtube_upload_keywords_us.yml` | `GNEWS_API_KEY`, `CLIENT_SECRETS_B64`, `TOKEN_PKL_B64`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` |
-| `youtube_upload_categories_hi.yml` | `GNEWS_HI_API_KEY`, `CLIENT_SECRETS_B64`, `TOKEN_HI_PKL_B64`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` |
+| `youtube_upload_categories.yml`, `youtube_upload_keywords.yml`, `youtube_upload_categories_us.yml`, `youtube_upload_keywords_us.yml` | `GNEWS_API_KEY`, `CLIENT_SECRETS_B64`, `TOKEN_PKL_B64` |
+| `youtube_upload_categories_hi.yml` | `GNEWS_HI_API_KEY`, `CLIENT_SECRETS_B64`, `TOKEN_HI_PKL_B64` |
 
 To produce a one-line base64 string locally (example for `client_secrets.json` on macOS):
 

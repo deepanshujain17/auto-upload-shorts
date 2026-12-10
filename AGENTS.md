@@ -9,7 +9,7 @@ This file is the **development + deployment runbook** for this repo. It’s mean
 ## What this project does
 - Fetch news (GNews) by **category** and/or **keywords (trending + manual)**.
 - Render a “news card” overlay (HTML → screenshot).
-- Generate TTS audio (AWS Polly) and compose a short video (MoviePy/FFmpeg).
+- Generate TTS audio (Kokoro-82M, run locally on CPU) and compose a short video (MoviePy/FFmpeg).
 - Upload to YouTube Shorts (YouTube Data API).
 
 **Entry point:** `main.py`
@@ -28,7 +28,7 @@ This file is the **development + deployment runbook** for this repo. It’s mean
 ## Runtime data flow (quick mental model)
 - **News fetch**: `main.py` → `services/fetch_news.py` → `core/news/*`
 - **Card rendering**: `utils/web/html_utils.py:create_html_card` → `utils/web/browser_utils.py:render_card_to_image`
-- **Audio (TTS)**: `utils/media/ssml_text_generator.py` → `utils/media/audio_utils.py` (AWS Polly) → `utils/media/audio_composer.py`
+- **Audio (TTS)**: `utils/media/text_processor.py` → `utils/media/audio_utils.py` (Kokoro-82M via `kokoro-onnx`) → `utils/media/audio_composer.py`
 - **Video compose**: `services/video_processor.py` + `utils/media/video_composer.py` → `output/*.mp4`
 - **Upload**: `services/shorts_uploader.py` → `core/youtube/*` (upload + playlist add)
 
@@ -66,13 +66,10 @@ Minimal local `.env`:
 GNEWS_API_KEY=...
 ```
 
-### AWS (Polly)
-TTS uses `boto3`, so your runtime must have standard AWS credentials available (any of the usual AWS SDK mechanisms work):
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `AWS_REGION`
+### Text-to-speech (Kokoro-82M)
+TTS runs locally with `kokoro-onnx`; no API keys. On first use it downloads `kokoro-v1.0.onnx` and `voices-v1.0.bin` (~350 MB) to `KOKORO_MODEL_DIR` (default `~/.cache/kokoro`). Voices are set per language in `settings/language.py` (`af_heart` for English, `hf_alpha` for Hindi); pauses and speed are in `AudioSettings` (`settings/media.py`).
 
-CI uses `aws-actions/configure-aws-credentials`.
+CI keeps the model files between runs with `actions/cache` (key `kokoro-model-files-v1.1-kokoro-v1.0`); change the key if you change the model files.
 
 ### YouTube (OAuth)
 Files expected in **repo root**:
@@ -122,12 +119,11 @@ This repo deploys by **scheduled GitHub Actions workflows** in `.github/workflow
 Workflows install:
 - system deps: `ffmpeg`
 - python deps: `pip install -r requirements.txt`
-- AWS credentials: via `aws-actions/configure-aws-credentials@v4`
+- Kokoro model files: restored by `actions/cache` from `~/.cache/kokoro` (downloaded on a cache miss)
 
 ### Required GitHub secrets
 English/default workflows expect:
 - `GNEWS_API_KEY`
-- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`
 - `CLIENT_SECRETS_B64`: base64 of `client_secrets.json`
 - `TOKEN_PKL_B64`: base64 of `token.pkl`
 
@@ -135,7 +131,6 @@ Hindi workflow (`youtube_upload_categories_hi.yml`) expects:
 - `GNEWS_HI_API_KEY`
 - `TOKEN_HI_PKL_B64`: base64 of `token_hi.pkl`
 - `CLIENT_SECRETS_B64`
-- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`
 
 At runtime the workflows decode secrets into repo root:
 - `client_secrets.json`
@@ -143,7 +138,7 @@ At runtime the workflows decode secrets into repo root:
 - `.env` containing the appropriate `GNEWS_*` key
 
 ## Operational notes / guardrails
-- **Language must be applied before auth**: `main.py` calls `apply_language()` early; keep it that way so the correct GNews key and Polly voice are selected.
+- **Language must be applied before auth**: `main.py` calls `apply_language()` early; keep it that way so the correct GNews key and Kokoro voice/language are selected.
 - **Concurrency**: category and hashtag processing is intentionally bounded (semaphores). Avoid unbounded `gather()` expansions that can trigger API rate limits.
 - **File outputs**: video/image/html outputs are protected by `utils/file_lock.py`. Keep locks in place when adding new intermediate outputs.
 - **Cleanup**: `async_main()` calls `close_session()` and executor cleanup in `finally`. Preserve those patterns so CI runners don’t leak resources.
@@ -179,7 +174,7 @@ At runtime the workflows decode secrets into repo root:
   - Add new deps only when necessary; prefer stdlib. If you add one, pin it in `requirements.txt` and note why in the PR/commit message.
 
 ## Performance, quotas, and resource budgets
-- **External limits**: GNews, AWS Polly, and YouTube APIs all have rate limits/quotas. Keep concurrency bounded and add backoff/retry where appropriate.
+- **External limits**: GNews and YouTube APIs have rate limits/quotas. Keep concurrency bounded and add backoff/retry where appropriate.
 - **Budgets (document + keep stable)**:
   - End-to-end CI runtime target (per workflow) should be stable; if you change it materially, update this file and workflows accordingly.
   - Video constraints (duration, resolution, fps/bitrate) have a direct impact on encode time and upload reliability—keep them consistent and document any changes.
@@ -202,8 +197,9 @@ At runtime the workflows decode secrets into repo root:
 - **YouTube auth**:
   - Symptom: token expired/invalid → regenerate `token.pkl`/`token_hi.pkl` locally and update the corresponding GitHub secret.
   - Symptom: quota exceeded → reduce upload frequency/volume or adjust workflow schedule; keep bounded concurrency.
-- **AWS Polly**:
-  - Symptom: auth/permission errors → confirm CI AWS creds and region; validate Polly permissions for the configured voices.
+- **Kokoro TTS**:
+  - Symptom: model download fails or file is corrupt → delete `~/.cache/kokoro` (or bump the CI cache key) and rerun.
+  - Symptom: `Voice ... not found` → use a voice listed in `voices-v1.0.bin` (e.g. `af_heart`, `hf_alpha`).
 
 ## Security notes (secrets + sensitive files)
 - **Never commit**:
@@ -212,7 +208,6 @@ At runtime the workflows decode secrets into repo root:
 - **CI secret handling**:
   - Workflows decode `CLIENT_SECRETS_B64` and token secrets into repo root at runtime. Keep that behavior confined to the runner and avoid uploading these files as artifacts.
 - **Credential scope**:
-  - Keep AWS permissions minimal (Polly-only is ideal).
   - Treat YouTube OAuth tokens as production credentials; rotate/revoke if leaked.
 
 ## If you change the pipeline
