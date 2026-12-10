@@ -4,16 +4,18 @@ from .news import news_settings
 from .media import audio_settings
 from .config import get_env_var
 
-# Map supported languages to their environment keys and TTS voice IDs
+# Map supported languages to their environment keys and Kokoro TTS voice/language
 _LANG_CONFIG: dict[str, dict[str, str]] = {
     "en": {
         "api_key_env": "GNEWS_API_KEY",
-        "voice_id": "Joanna",
+        "voice_id": "af_heart",
+        "tts_lang": "en-us",
         "language": "en",
     },
     "hi": {
         "api_key_env": "GNEWS_HI_API_KEY",
-        "voice_id": "Kajal",
+        "voice_id": "hf_alpha",
+        "tts_lang": "hi",
         "language": "hi",
     },
 }
@@ -46,5 +48,6 @@ def apply_language(lang_code: str) -> None:
             )
     news_settings.api_key = api_key
 
-    # Update default voice for Polly
+    # Update the Kokoro TTS voice and language
     audio_settings.DEFAULT_VOICE_ID = cfg["voice_id"]
+    audio_settings.DEFAULT_LANG = cfg["tts_lang"]
