@@ -56,6 +56,8 @@ def render_card_to_image(
     *,
     element_css: str | None = None,
     force_scale_1: bool = False,
+    window_width: int | None = None,
+    window_height: int | None = None,
 ) -> None:
     """
     Renders an HTML file to an image using headless Chrome browser.
@@ -66,6 +68,8 @@ def render_card_to_image(
         output_image (str): Path where the output image will be saved
         element_css: When set, screenshot this element instead of the window.
         force_scale_1: Add --force-device-scale-factor=1. Shorts leave this false.
+        window_width: Chrome window width. Defaults to BrowserSettings.WINDOW_WIDTH.
+        window_height: Chrome window height. Defaults to BrowserSettings.WINDOW_HEIGHT.
 
     Returns:
         None
@@ -83,11 +87,18 @@ def render_card_to_image(
             if not os.path.exists(html_file):
                 raise FileNotFoundError(f"HTML file not found: {html_file}")
 
-            # Shorts pass neither flag, so they keep save_screenshot and scale unchanged.
+            # Shorts pass neither flag, so they keep save_screenshot, scale unchanged,
+            # and the 820×820 BrowserSettings window.
             temp_dir = tempfile.mkdtemp()
+            width = (
+                BrowserSettings.WINDOW_WIDTH if window_width is None else window_width
+            )
+            height = (
+                BrowserSettings.WINDOW_HEIGHT if window_height is None else window_height
+            )
             options = build_chrome_options(
-                width=BrowserSettings.WINDOW_WIDTH,
-                height=BrowserSettings.WINDOW_HEIGHT,
+                width=width,
+                height=height,
                 user_data_dir=temp_dir,
                 force_scale_1=force_scale_1,
             )
