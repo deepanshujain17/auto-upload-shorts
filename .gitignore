@@ -27,6 +27,7 @@ token*.pkl
 output/
 *.mp4
 *.png
+!assets/images/bg_image_landscape.png
 *.jpg
 *.jpeg
 *.webp
