@@ -17,6 +17,7 @@ from selenium.webdriver.common.by import By
 from selenium.common.exceptions import WebDriverException
 from webdriver_manager.chrome import ChromeDriverManager
 from settings.media import BrowserSettings
+from utils.media.landscape_fit import LandscapeFitError
 
 
 # Global lock for browser operations
@@ -76,6 +77,7 @@ def render_card_to_image(
 
     Raises:
         FileNotFoundError: If the HTML file doesn't exist
+        LandscapeFitError: If ``element_css`` extends past the viewport
         WebDriverException: If there's an issue with the browser
         Exception: For other unexpected errors
     """
@@ -87,8 +89,9 @@ def render_card_to_image(
             if not os.path.exists(html_file):
                 raise FileNotFoundError(f"HTML file not found: {html_file}")
 
-            # Shorts pass neither flag, so they keep save_screenshot, scale unchanged,
-            # and the 820×820 BrowserSettings window.
+            # Shorts pass neither flag, so they keep save_screenshot, no
+            # --force-device-scale-factor=1, and the 820×820 BrowserSettings window.
+            # The viewport override below uses these resolved dimensions.
             temp_dir = tempfile.mkdtemp()
             width = (
                 BrowserSettings.WINDOW_WIDTH if window_width is None else window_width
@@ -110,6 +113,20 @@ def render_card_to_image(
             # Initialize Chrome WebDriver with the installed driver
             driver = webdriver.Chrome(service=Service(driver_path), options=options)
 
+            # --window-size is the window, not the layout viewport. Chrome 159
+            # gives a 1760×820 window a 1760×677 viewport, and element.screenshot
+            # still returns a full-size PNG with the bottom unpainted. Force the
+            # viewport to the resolved window size before loading the page.
+            driver.execute_cdp_cmd(
+                "Emulation.setDeviceMetricsOverride",
+                {
+                    "width": width,
+                    "height": height,
+                    "deviceScaleFactor": 1,
+                    "mobile": False,
+                },
+            )
+
             # Convert local file path to URL format
             file_path = f"file://{os.path.abspath(html_file)}"
 
@@ -123,12 +140,28 @@ def render_card_to_image(
             # Capture the card element, or the full window when no selector is given.
             if element_css is not None:
                 element = driver.find_element(By.CSS_SELECTOR, element_css)
+                box = driver.execute_script(
+                    """
+                    const rect = arguments[0].getBoundingClientRect();
+                    return {
+                        bottom: rect.bottom,
+                        right: rect.right,
+                        innerWidth: window.innerWidth,
+                        innerHeight: window.innerHeight,
+                    };
+                    """,
+                    element,
+                )
+                if box["bottom"] > box["innerHeight"] or box["right"] > box["innerWidth"]:
+                    raise LandscapeFitError("card does not fit the landscape poster")
                 element.screenshot(output_image)
             else:
                 driver.save_screenshot(output_image)
 
         except FileNotFoundError as e:
             print(f"File error: {str(e)}")
+            raise
+        except LandscapeFitError:
             raise
         except WebDriverException as e:
             print(f"Browser error: {str(e)}")

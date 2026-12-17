@@ -111,6 +111,8 @@ python main.py categories in hi
 
 The current `main.py` commands upload both the Short and the landscape video. Landscape videos use `assets/images/bg_image_landscape.png` and are written to `output/landscape_with_overlay_{category}.mp4`.
 
+Each article now also encodes and uploads a 1920×1080 landscape video, so a scheduled run does about twice the encodes and twice the YouTube uploads.
+
 ## Deployment (GitHub Actions)
 This repo deploys by **scheduled GitHub Actions workflows** in `.github/workflows/`:
 - `youtube_upload_categories.yml`: categories (default country)
@@ -177,6 +179,7 @@ At runtime the workflows decode secrets into repo root:
   - Add new deps only when necessary; prefer stdlib. If you add one, pin it in `requirements.txt` and note why in the PR/commit message.
 
 ## Performance, quotas, and resource budgets
+- **Landscape video**: each article now also encodes and uploads a 1920×1080 landscape video, so a scheduled run does about twice the encodes and twice the YouTube uploads.
 - **External limits**: GNews and YouTube APIs have rate limits/quotas. Keep concurrency bounded and add backoff/retry where appropriate.
 - **Budgets (document + keep stable)**:
   - End-to-end CI runtime target (per workflow) should be stable; if you change it materially, update this file and workflows accordingly.
