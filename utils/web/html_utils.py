@@ -223,6 +223,7 @@ def create_landscape_html_card(article: dict, output_path: str) -> None:
           .text-col {{
             display: flex;
             flex-direction: column;
+            justify-content: center;
             flex: 1;
             min-width: 0;
             overflow: hidden;
@@ -231,6 +232,7 @@ def create_landscape_html_card(article: dict, output_path: str) -> None:
           .card-title {{
             font-size: {title_size}px;
             font-weight: {title_weight};
+            line-height: {title_line_height};
             color: {title_color};
             margin: 0;
             display: -webkit-box;
@@ -245,7 +247,7 @@ def create_landscape_html_card(article: dict, output_path: str) -> None:
             font-size: {desc_size}px;
             color: {desc_color};
             line-height: {desc_line_height};
-            margin: 12px 0 0;
+            margin: 20px 0 0;
             display: -webkit-box;
             -webkit-box-orient: vertical;
             -webkit-line-clamp: {desc_lines};
@@ -255,9 +257,13 @@ def create_landscape_html_card(article: dict, output_path: str) -> None:
           }}
 
           .meta {{
-            margin-top: auto;
+            margin-top: 28px;
             font-size: {meta_size}px;
             color: {meta_color};
+          }}
+
+          .meta p {{
+            margin: 0;
           }}
 
           .meta .label {{
@@ -297,6 +303,7 @@ def create_landscape_html_card(article: dict, output_path: str) -> None:
         placeholder=LandscapeCard.PLACEHOLDER,
         title_size=LandscapeCard.TITLE_SIZE,
         title_weight=LandscapeCard.TITLE_WEIGHT,
+        title_line_height=LandscapeCard.TITLE_LINE_HEIGHT,
         title_color=LandscapeCard.TITLE_COLOR,
         title_lines=LandscapeCard.TITLE_LINES,
         desc_size=LandscapeCard.DESC_SIZE,

@@ -12,7 +12,7 @@ class LandscapeContractTest(unittest.TestCase):
         self.assertEqual(LandscapeCard.HEADER_HEIGHT, 140)
         self.assertEqual(LandscapeCard.FOOTER_Y, 1000)
         self.assertEqual(
-            (LandscapeCard.IMAGE_WIDTH, LandscapeCard.IMAGE_HEIGHT), (680, 756)
+            (LandscapeCard.IMAGE_WIDTH, LandscapeCard.IMAGE_HEIGHT), (960, 756)
         )
         self.assertEqual(LandscapeCard.TITLE_LINES, 3)
         self.assertEqual(LandscapeCard.DESC_LINES, 6)

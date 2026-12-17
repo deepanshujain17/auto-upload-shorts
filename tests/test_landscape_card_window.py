@@ -156,7 +156,8 @@ class LandscapeCardWindowTest(unittest.TestCase):
 
             assert_landscape_card(output_image)
             image = Image.open(output_image).convert("RGB")
-            pixel = image.getpixel((image.size[0] // 2, image.size[1] - 10))
+            # Right padding stays card-white. The photo now crosses the midpoint.
+            pixel = image.getpixel((image.size[0] - 20, image.size[1] - 10))
             self.assertNotEqual(pixel, _PAGE_GRAY)
             self.assertEqual(pixel, (255, 255, 255))
 
