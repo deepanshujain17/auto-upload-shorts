@@ -1,6 +1,8 @@
 from datetime import datetime, timezone, timedelta
+import html
 import os
 from settings import HTMLSettings
+from settings.presentation import LandscapeCard
 
 # --- GENERATE HTML ---
 def create_html_card(article, output_path="temp.html"):
@@ -143,3 +145,175 @@ def create_html_card(article, output_path="temp.html"):
     except Exception as e:
         print(f"Unexpected error creating HTML card: {str(e)}")
         raise
+
+
+def _esc(value) -> str:
+    """Escape text for HTML, then keep braces literal inside str.format."""
+    return html.escape(str(value)).replace("{", "{{").replace("}", "}}")
+
+
+def _published_ist(published_at):
+    """Format a UTC publishedAt stamp as IST, matching the Short card clock."""
+    if not published_at:
+        return "Unknown"
+    try:
+        dt = datetime.strptime(published_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        ist = timezone(timedelta(hours=5, minutes=30))
+        return dt.astimezone(ist).strftime("%Y-%m-%d %H:%M")
+    except ValueError as e:
+        print(f"Error parsing date: {str(e)}")
+        return "Unknown"
+
+
+def create_landscape_html_card(article: dict, output_path: str) -> None:
+    """Write a fixed-size landscape news card. Does not change the Short card."""
+    title = _esc(article.get("title", "No Title"))
+    description = _esc(article.get("description", "No Description"))
+    source = _esc(article.get("source", {}).get("name", "Unknown"))
+    image_url = article.get("image", "") or ""
+    published = _published_ist(article.get("publishedAt"))
+
+    print(f"🌐 News Source: {article.get('source', {}).get('name', 'Unknown')}")
+
+    if image_url:
+        image_html = f"<img src='{_esc(image_url)}' alt='News image'>"
+    else:
+        image_html = ""
+
+    html_template = """
+    <html>
+      <head>
+        <style>
+          body {{
+            font-family: {font_family};
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+          }}
+
+          .card {{
+            width: {card_width}px;
+            height: {card_height}px;
+            box-sizing: border-box;
+            padding: {card_padding}px;
+            border-radius: {card_radius}px;
+            overflow: hidden;
+            background-color: white;
+            display: flex;
+            flex-direction: row;
+            gap: {image_gap}px;
+          }}
+
+          .image-well {{
+            width: {image_width}px;
+            height: {image_height}px;
+            flex: 0 0 {image_width}px;
+            border-radius: {image_radius}px;
+            overflow: hidden;
+            background: {placeholder};
+          }}
+
+          .image-well img {{
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+          }}
+
+          .text-col {{
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+          }}
+
+          .card-title {{
+            font-size: {title_size}px;
+            font-weight: {title_weight};
+            color: {title_color};
+            margin: 0;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: {title_lines};
+            line-clamp: {title_lines};
+            overflow: hidden;
+            overflow-wrap: break-word;
+          }}
+
+          .card-desc {{
+            font-size: {desc_size}px;
+            color: {desc_color};
+            line-height: {desc_line_height};
+            margin: 12px 0 0;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: {desc_lines};
+            line-clamp: {desc_lines};
+            overflow: hidden;
+            overflow-wrap: break-word;
+          }}
+
+          .meta {{
+            margin-top: auto;
+            font-size: {meta_size}px;
+            color: {meta_color};
+          }}
+
+          .meta .label {{
+            font-weight: 700;
+          }}
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="image-well">
+            {image_html}
+          </div>
+          <div class="text-col">
+            <h2 class="card-title">{title}</h2>
+            <p class="card-desc">{description}</p>
+            <div class="meta">
+              <p>
+                <span class="label">Source:</span> {source}&emsp; | &emsp;<span class="label">Published:</span> {published}
+              </p>
+            </div>
+          </div>
+        </div>
+      </body>
+    </html>
+    """
+
+    html_content = html_template.format(
+        font_family=HTMLSettings.FONT_FAMILY,
+        card_width=LandscapeCard.CARD_WIDTH,
+        card_height=LandscapeCard.CARD_HEIGHT,
+        card_padding=LandscapeCard.CARD_PADDING,
+        card_radius=LandscapeCard.CARD_RADIUS,
+        image_gap=LandscapeCard.IMAGE_GAP,
+        image_width=LandscapeCard.IMAGE_WIDTH,
+        image_height=LandscapeCard.IMAGE_HEIGHT,
+        image_radius=LandscapeCard.IMAGE_RADIUS,
+        placeholder=LandscapeCard.PLACEHOLDER,
+        title_size=LandscapeCard.TITLE_SIZE,
+        title_weight=LandscapeCard.TITLE_WEIGHT,
+        title_color=LandscapeCard.TITLE_COLOR,
+        title_lines=LandscapeCard.TITLE_LINES,
+        desc_size=LandscapeCard.DESC_SIZE,
+        desc_color=LandscapeCard.DESC_COLOR,
+        desc_line_height=LandscapeCard.DESC_LINE_HEIGHT,
+        desc_lines=LandscapeCard.DESC_LINES,
+        meta_size=LandscapeCard.META_SIZE,
+        meta_color=LandscapeCard.META_COLOR,
+        image_html=image_html,
+        title=title,
+        description=description,
+        source=source,
+        published=published,
+    )
+
+    output_dir = os.path.dirname(output_path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(html_content)
