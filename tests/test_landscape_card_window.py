@@ -95,21 +95,8 @@ class LandscapeCardWindowTest(unittest.TestCase):
             ],
         )
         self.assertTrue(landscape["force_scale_1"])
-        self.assertEqual(short["order"], ["cdp", "get"])
-        self.assertEqual(
-            short["cdp"],
-            [
-                (
-                    "Emulation.setDeviceMetricsOverride",
-                    {
-                        "width": 820,
-                        "height": 820,
-                        "deviceScaleFactor": 1,
-                        "mobile": False,
-                    },
-                )
-            ],
-        )
+        self.assertEqual(short["order"], ["get"])
+        self.assertEqual(short["cdp"], [])
         self.assertEqual((short["width"], short["height"]), (820, 820))
         self.assertFalse(short["force_scale_1"])
 

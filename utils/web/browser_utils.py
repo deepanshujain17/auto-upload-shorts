@@ -116,16 +116,18 @@ def render_card_to_image(
             # --window-size is the window, not the layout viewport. Chrome 159
             # gives a 1760×820 window a 1760×677 viewport, and element.screenshot
             # still returns a full-size PNG with the bottom unpainted. Force the
-            # viewport to the resolved window size before loading the page.
-            driver.execute_cdp_cmd(
-                "Emulation.setDeviceMetricsOverride",
-                {
-                    "width": width,
-                    "height": height,
-                    "deviceScaleFactor": 1,
-                    "mobile": False,
-                },
-            )
+            # viewport only for the landscape card. A Short call passes neither
+            # flag and keeps today's window and device scale.
+            if element_css is not None or force_scale_1:
+                driver.execute_cdp_cmd(
+                    "Emulation.setDeviceMetricsOverride",
+                    {
+                        "width": width,
+                        "height": height,
+                        "deviceScaleFactor": 1,
+                        "mobile": False,
+                    },
+                )
 
             # Convert local file path to URL format
             file_path = f"file://{os.path.abspath(html_file)}"
