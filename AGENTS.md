@@ -30,6 +30,7 @@ This file is the **development + deployment runbook** for this repo. It’s mean
 - **Card rendering**: `utils/web/html_utils.py:create_html_card` → `utils/web/browser_utils.py:render_card_to_image`
 - **Audio (TTS)**: `utils/media/text_processor.py` → `utils/media/audio_utils.py` (Kokoro-82M via `kokoro-onnx`) → `utils/media/audio_composer.py`
 - **Video compose**: `services/video_processor.py` + `utils/media/video_composer.py` → `output/*.mp4`
+- **Landscape video**: same speech clip, card on `assets/images/bg_image_landscape.png` → `output/landscape_with_overlay_{category}.mp4`
 - **Upload**: `services/shorts_uploader.py` → `core/youtube/*` (upload + playlist add)
 
 ## Local development: prerequisites
@@ -107,6 +108,8 @@ python main.py categories us en
 python main.py keywords in en
 python main.py categories in hi
 ```
+
+The current `main.py` commands upload both the Short and the landscape video. Landscape videos use `assets/images/bg_image_landscape.png` and are written to `output/landscape_with_overlay_{category}.mp4`.
 
 ## Deployment (GitHub Actions)
 This repo deploys by **scheduled GitHub Actions workflows** in `.github/workflows/`:
