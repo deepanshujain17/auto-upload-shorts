@@ -7,3 +7,31 @@ class HTMLSettings:
     BORDER_RADIUS = 8
     FONT_FAMILY = "Arial, sans-serif"  # For Hindi: "Noto Sans Devanagari, Mangal, sans-serif"
 
+
+class LandscapeCard:
+    FRAME_WIDTH = 1920
+    FRAME_HEIGHT = 1080
+    CARD_X = 80
+    CARD_Y = 160
+    CARD_WIDTH = 1760
+    CARD_HEIGHT = 820
+    HEADER_HEIGHT = 140
+    FOOTER_Y = 1000
+    CARD_PADDING = 32
+    CARD_RADIUS = 16
+    IMAGE_WIDTH = 680
+    IMAGE_HEIGHT = 756
+    IMAGE_RADIUS = 12
+    IMAGE_GAP = 32
+    TITLE_SIZE = 40
+    TITLE_WEIGHT = 700
+    TITLE_COLOR = "#111111"
+    TITLE_LINES = 3
+    DESC_SIZE = 22
+    DESC_COLOR = "#333333"
+    DESC_LINE_HEIGHT = 1.4
+    DESC_LINES = 6
+    META_SIZE = 16
+    META_COLOR = "#666666"
+    PLACEHOLDER = "#e8eef5"
+
