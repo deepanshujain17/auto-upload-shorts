@@ -8,24 +8,49 @@ from core.trends.trends_api_client import get_trending_hashtags
 from services.auth import authenticate_youtube
 from services.fetch_news import fetch_news_article
 from services.shorts_uploader import upload_youtube_shorts
-from services.video_processor import create_overlay_video_output
+from services.video_processor import create_landscape_video_output, create_overlay_video_output
 from settings import news_settings, PathSettings, TrendingSettings
 from utils.commons import normalize_hashtag
 from settings.language import apply_language
 from utils.logging_utils import configure_logging, get_logger, with_context
+from utils.media.audio_composer import AudioComposer
 
 
 async def process_article(yt, category: str, article: dict, hashtag: str = None) -> None:
-    """Process a single article asynchronously."""
+    """Generate speech once, then render and upload the Short and landscape video independently."""
     logger = with_context(get_logger(__name__), category=category, hashtag=hashtag, article_url=article.get("url"))
     try:
-        # Create the overlay video
-        overlay_video_output = await create_overlay_video_output(category, article)
-        # Upload to YouTube Shorts
-        await upload_youtube_shorts(yt, category, overlay_video_output, article, hashtag)
-    except Exception as e:
-        logger.exception("❌ Error processing article")
+        speech_audio = await AudioComposer.generate_article_audio(article)
+    except Exception:
+        logger.exception("❌ Error generating article speech")
         raise
+
+    first_error = None
+    try:
+        overlay_video_output = await create_overlay_video_output(
+            category, article, speech_audio=speech_audio
+        )
+        await upload_youtube_shorts(yt, category, overlay_video_output, article, hashtag)
+    except Exception as short_error:
+        logger.exception("❌ Error processing short")
+        first_error = short_error
+
+    try:
+        landscape_video_output = await create_landscape_video_output(
+            category, article, speech_audio
+        )
+        await upload_youtube_shorts(
+            yt,
+            category,
+            landscape_video_output,
+            article,
+            hashtag,
+            video_format="landscape",
+        )
+    except Exception:
+        logger.exception("❌ Error processing landscape video")
+        if first_error is not None:
+            raise first_error
 
 
 async def process_categories(yt) -> None:
