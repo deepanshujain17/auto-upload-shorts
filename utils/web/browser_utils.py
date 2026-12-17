@@ -34,6 +34,21 @@ def get_chrome_driver_manager():
         return _driver_manager
 
 
+def build_chrome_options(
+    *, width: int, height: int, user_data_dir: str, force_scale_1: bool
+) -> Options:
+    """Headless Chrome options. Device scale 1 is added only when requested."""
+    options = Options()
+    options.add_argument('--headless')
+    options.add_argument(f'--window-size={width},{height}')
+    options.add_argument(f'--user-data-dir={user_data_dir}')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+    if force_scale_1:
+        options.add_argument('--force-device-scale-factor=1')
+    return options
+
+
 def render_card_to_image(html_file: str, output_image: str) -> None:
     """
     Renders an HTML file to an image using headless Chrome browser.
@@ -59,16 +74,14 @@ def render_card_to_image(html_file: str, output_image: str) -> None:
             if not os.path.exists(html_file):
                 raise FileNotFoundError(f"HTML file not found: {html_file}")
 
-            # Configure Chrome options for headless operation
-            options = Options()
-            options.add_argument('--headless')
-            options.add_argument(f'--window-size={BrowserSettings.WINDOW_WIDTH},{BrowserSettings.WINDOW_HEIGHT}')
-
-            # Add unique user data directory
+            # Short screenshots keep the default device scale.
             temp_dir = tempfile.mkdtemp()
-            options.add_argument(f'--user-data-dir={temp_dir}')
-            options.add_argument('--no-sandbox')
-            options.add_argument('--disable-dev-shm-usage')
+            options = build_chrome_options(
+                width=BrowserSettings.WINDOW_WIDTH,
+                height=BrowserSettings.WINDOW_HEIGHT,
+                user_data_dir=temp_dir,
+                force_scale_1=False,
+            )
 
             # Get the driver path using the singleton manager
             driver_manager = get_chrome_driver_manager()
