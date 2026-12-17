@@ -86,7 +86,9 @@ def generate_video_title(
 
 def generate_video_description(
     article: dict,
-    combined_tags: List[str]
+    combined_tags: List[str],
+    *,
+    include_extra_hashtags: bool = True,
 ) -> str:
     """
     Generate description for the YouTube video.
@@ -94,6 +96,9 @@ def generate_video_description(
     Args:
         article: The news article data
         combined_tags: List of combined tags
+        include_extra_hashtags: When True (default), append
+            ``YouTubeSettings.EXTRA_DESCRIPTION_HASHTAGS``. When False, that
+            segment is empty so landscape descriptions omit ``#shorts``.
 
     Returns:
         Formatted video description
@@ -107,7 +112,12 @@ def generate_video_description(
 
     # Hashtags from combined tags and extra tags
     combined_tags_str = " ".join(f"#{tag}" for tag in combined_tags)
-    extra_tags_str = " ".join(f"#{tag}" for tag in YouTubeSettings.EXTRA_DESCRIPTION_HASHTAGS)
+    if include_extra_hashtags:
+        extra_tags_str = " ".join(
+            f"#{tag}" for tag in YouTubeSettings.EXTRA_DESCRIPTION_HASHTAGS
+        )
+    else:
+        extra_tags_str = ""
 
     # Build description parts
     description_parts = [article_description]

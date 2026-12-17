@@ -52,14 +52,28 @@ def _stable_article_id(article: Dict[str, Any]) -> str:
     return f"unknown::{uuid.uuid4().hex}"
 
 
-def make_upload_key(*, article: Dict[str, Any], country: str, language: str) -> str:
+def make_upload_key(
+    *,
+    article: Dict[str, Any],
+    country: str,
+    language: str,
+    video_format: str = "short",
+) -> str:
     """
     Build a deterministic idempotency key for "did we already upload this?" checks.
 
     We include country + language because the same article may be uploaded in
     different locales (different voice, metadata, playlists, etc.).
+
+    Landscape uploads insert ``landscape`` before the article id so they do not
+    collide with the Short for the same article. Every other format, including
+    the default ``short``, keeps ``{country}::{language}::{article_id}``.
     """
-    raw = f"{country}::{language}::{_stable_article_id(article)}"
+    article_id = _stable_article_id(article)
+    if video_format == "landscape":
+        raw = f"{country}::{language}::landscape::{article_id}"
+    else:
+        raw = f"{country}::{language}::{article_id}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
