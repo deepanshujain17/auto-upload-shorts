@@ -13,6 +13,7 @@ import threading
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
 from selenium.common.exceptions import WebDriverException
 from webdriver_manager.chrome import ChromeDriverManager
 from settings.media import BrowserSettings
@@ -49,7 +50,13 @@ def build_chrome_options(
     return options
 
 
-def render_card_to_image(html_file: str, output_image: str) -> None:
+def render_card_to_image(
+    html_file: str,
+    output_image: str,
+    *,
+    element_css: str | None = None,
+    force_scale_1: bool = False,
+) -> None:
     """
     Renders an HTML file to an image using headless Chrome browser.
     Uses a global lock to prevent concurrent ChromeDriver access.
@@ -57,6 +64,8 @@ def render_card_to_image(html_file: str, output_image: str) -> None:
     Args:
         html_file (str): Path to the HTML file to be rendered
         output_image (str): Path where the output image will be saved
+        element_css: When set, screenshot this element instead of the window.
+        force_scale_1: Add --force-device-scale-factor=1. Shorts leave this false.
 
     Returns:
         None
@@ -74,13 +83,13 @@ def render_card_to_image(html_file: str, output_image: str) -> None:
             if not os.path.exists(html_file):
                 raise FileNotFoundError(f"HTML file not found: {html_file}")
 
-            # Short screenshots keep the default device scale.
+            # Shorts pass neither flag, so they keep save_screenshot and scale unchanged.
             temp_dir = tempfile.mkdtemp()
             options = build_chrome_options(
                 width=BrowserSettings.WINDOW_WIDTH,
                 height=BrowserSettings.WINDOW_HEIGHT,
                 user_data_dir=temp_dir,
-                force_scale_1=False,
+                force_scale_1=force_scale_1,
             )
 
             # Get the driver path using the singleton manager
@@ -100,8 +109,12 @@ def render_card_to_image(html_file: str, output_image: str) -> None:
             # Create output directory if it doesn't exist
             os.makedirs(os.path.dirname(output_image), exist_ok=True)
 
-            # Capture screenshot
-            driver.save_screenshot(output_image)
+            # Capture the card element, or the full window when no selector is given.
+            if element_css is not None:
+                element = driver.find_element(By.CSS_SELECTOR, element_css)
+                element.screenshot(output_image)
+            else:
+                driver.save_screenshot(output_image)
 
         except FileNotFoundError as e:
             print(f"File error: {str(e)}")
