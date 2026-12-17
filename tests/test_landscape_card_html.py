@@ -56,5 +56,18 @@ class LandscapeCardHtmlTest(unittest.TestCase):
         self.assertIn(LandscapeCard.PLACEHOLDER, html)
         self.assertNotIn("<img", html)
 
+    def test_braces_stay_single_after_html_escape(self):
+        with TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "land.html")
+            create_landscape_html_card(
+                self._article(title="Cost {high}", description="a {b}"),
+                path,
+            )
+            html = Path(path).read_text(encoding="utf-8")
+        self.assertIn("Cost {high}", html)
+        self.assertIn("a {b}", html)
+        self.assertNotIn("Cost {{high}}", html)
+        self.assertNotIn("a {{b}}", html)
+
 if __name__ == "__main__":
     unittest.main()

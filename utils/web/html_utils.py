@@ -148,8 +148,8 @@ def create_html_card(article, output_path="temp.html"):
 
 
 def _esc(value) -> str:
-    """Escape text for HTML, then keep braces literal inside str.format."""
-    return html.escape(str(value)).replace("{", "{{").replace("}", "}}")
+    """Escape text for HTML. str.format does not rescan these values."""
+    return html.escape(str(value))
 
 
 def _published_ist(published_at):
