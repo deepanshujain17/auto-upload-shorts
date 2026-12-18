@@ -55,10 +55,11 @@ async def upload_youtube_shorts(
     category: str,
     overlay_video_output: str,
     article: dict,
-    hashtag: Optional[str] = None
+    hashtag: Optional[str] = None,
+    video_format: str = "short",
 ) -> Optional[str]:
     """
-    Upload the generated video to YouTube Shorts asynchronously.
+    Upload the generated video to YouTube asynchronously.
 
     Args:
         yt: YouTube API client
@@ -66,6 +67,8 @@ async def upload_youtube_shorts(
         overlay_video_output: Path to the final video
         article: The news article data used for tag generation
         hashtag: Optional hashtag to include in the video metadata
+        video_format: ``short`` (default) or ``landscape``. Landscape uses its own
+            upload key and omits the shorts hashtag. The default keeps the Short path.
 
     Returns:
         YouTube ``video_id`` on success, or ``None`` if skipped (already uploaded).
@@ -89,7 +92,12 @@ async def upload_youtube_shorts(
         title = generate_video_title(article, article_tags, hashtag)
         with_context(logger, title=title).info("📝 Title generated")
 
-        description = generate_video_description(article, combined_tags)
+        if video_format == "landscape":
+            description = generate_video_description(
+                article, combined_tags, include_extra_hashtags=False
+            )
+        else:
+            description = generate_video_description(article, combined_tags)
         with_context(logger, description_len=len(description)).info("📄 Description generated")
 
         # Get YouTube category and privacy settings
@@ -100,11 +108,19 @@ async def upload_youtube_shorts(
         privacy = YouTubeSettings.DEFAULT_PRIVACY
 
         store_path = f"{PathSettings.OUTPUT_DIR}/history/uploaded.jsonl"
-        key = make_upload_key(
-            article=article,
-            country=str(getattr(news_settings, "country", "")),
-            language=str(getattr(news_settings, "language", "")),
-        )
+        if video_format == "landscape":
+            key = make_upload_key(
+                article=article,
+                country=str(getattr(news_settings, "country", "")),
+                language=str(getattr(news_settings, "language", "")),
+                video_format="landscape",
+            )
+        else:
+            key = make_upload_key(
+                article=article,
+                country=str(getattr(news_settings, "country", "")),
+                language=str(getattr(news_settings, "language", "")),
+            )
         async with serialize_same_upload_key(key):
             if await was_uploaded(store_path=store_path, key=key):
                 with_context(logger, store_path=store_path).warning(
@@ -112,9 +128,11 @@ async def upload_youtube_shorts(
                 )
                 return None
 
-            with_context(logger, video_path=overlay_video_output).info(
-                f"🚀 Uploading '{category}' video to YouTube Shorts..."
-            )
+            if video_format == "landscape":
+                upload_log = f"🚀 Uploading '{category}' landscape video to YouTube..."
+            else:
+                upload_log = f"🚀 Uploading '{category}' video to YouTube Shorts..."
+            with_context(logger, video_path=overlay_video_output).info(upload_log)
 
             # Run the upload operation in the executor (network-bound but potentially slow)
             video_id = await _run_in_upload_executor(
@@ -147,5 +165,8 @@ async def upload_youtube_shorts(
 
             return video_id
     except Exception as e:
-        logger.exception(f"❌ Error uploading YouTube Short for {category}")
+        if video_format == "landscape":
+            logger.exception(f"❌ Error uploading YouTube video for {category}")
+        else:
+            logger.exception(f"❌ Error uploading YouTube Short for {category}")
         raise

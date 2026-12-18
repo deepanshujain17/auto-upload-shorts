@@ -33,3 +33,19 @@ class PathSettings:
     @staticmethod
     def get_final_video(category: str) -> str:
         return f"{PathSettings.OUTPUT_DIR}/short_with_overlay_{category}.mp4"
+
+    @staticmethod
+    def get_landscape_html_output(category: str) -> str:
+        return f"{PathSettings.HTML_CARD_DIR}/temp_{category}_landscape.html"
+
+    @staticmethod
+    def get_landscape_overlay_image(category: str) -> str:
+        return f"{PathSettings.NEWS_CARDS_DIR}/card_{category}_landscape.png"
+
+    @staticmethod
+    def get_landscape_video(category: str) -> str:
+        return f"{PathSettings.OUTPUT_DIR}/landscape_with_overlay_{category}.mp4"
+
+    @staticmethod
+    def get_landscape_background() -> str:
+        return f"{PathSettings.ASSETS_IMAGE_DIR}/bg_image_landscape.png"
